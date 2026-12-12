@@ -4,6 +4,11 @@
 
 RGWH ReaImGui - ImGui Interface for RGWH Core（Render or Glue with Handles）
 
+## 26.1212.1150pre1
+
+- Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes)
+- Fix: take envelopes are printed at the right place with handles (RGWH Core)
+
 ## 26.1016.1659
 
 - Change: the default Debug Level is now Silent (was Verbose), so new projects print no console log.

@@ -1,10 +1,11 @@
 --[[
 @description RGWH Core - Core Library of Render or Glue with Handles
-@version 26.1029.1405
+@version 26.1212.1150pre1
 @author hsuanice
 @noindex
 @changelog
-  - Fix: Render no longer fails on an item with an empty take; the new take keeps its -renderedN name (tested)
+  - Add: Print Envelopes (RENDER_PRINT_ENVELOPES, core arg print_envelopes). OFF renders without the take Volume/Pan/Mute/Pitch envelopes and carries them to the new take; Glue always prints them
+  - Fix: take envelopes no longer print early by the handle length (Render and Glue moved the item start without moving the envelope points)
 @about
   Core library for handle-aware Render/Glue workflows with clear, single-entry API.
   Features:
@@ -32,6 +33,8 @@
       merge_volumes = true|false,          -- merge item volume into take volume before render (default: true)
       merge_to_item = true|false,          -- merge take volume into item volume (mutually exclusive with merge_volumes)
       print_volumes = true|false,          -- bake volumes into rendered audio; false = restore original (default: true)
+      print_envelopes = true|false,        -- render only: bake take volume/pan/mute/pitch envelopes (nil = keep ExtState, default true);
+                                           -- false = render without them and carry them to the new take (Glue always prints)
 
       -- One-run overrides (fallback: ExtState -> DEFAULTS):
       handle  = { mode="seconds", seconds=5.0, tail=0.0 } | "ext" | nil,
@@ -108,6 +111,8 @@ local DEFAULTS = {
   RENDER_PRINT_VOLUMES = 1,           -- 1=Bake volumes into rendered audio; 0=restore (non-destructive)
   GLUE_MERGE_VOLUMES   = 1,           -- 1=Merge item volume into take volume before glue
   GLUE_PRINT_VOLUMES   = 1,           -- 1=Bake volumes into glued audio; 0=restore (non-destructive)
+  RENDER_PRINT_ENVELOPES = 1,         -- 1=Bake take envelopes (volume/pan/mute/pitch) into rendered audio;
+                                      -- 0=render without them and carry them to the new take (Glue always prints)
 
   -- Hash markers (#in/#out for Media Cues)
   WRITE_EDGE_CUES   = 1,
@@ -174,6 +179,7 @@ function M.read_settings()
     RENDER_PRINT_VOLUMES = (get_ext_bool("RENDER_PRINT_VOLUMES", DEFAULTS.RENDER_PRINT_VOLUMES)==1),
     GLUE_MERGE_VOLUMES   = (get_ext_bool("GLUE_MERGE_VOLUMES",   DEFAULTS.GLUE_MERGE_VOLUMES)==1),
     GLUE_PRINT_VOLUMES   = (get_ext_bool("GLUE_PRINT_VOLUMES",   DEFAULTS.GLUE_PRINT_VOLUMES)==1),
+    RENDER_PRINT_ENVELOPES = (get_ext_bool("RENDER_PRINT_ENVELOPES", DEFAULTS.RENDER_PRINT_ENVELOPES)==1),
 
     WRITE_EDGE_CUES    = (get_ext_bool("WRITE_EDGE_CUES",   DEFAULTS.WRITE_EDGE_CUES)==1),
     -- 🔧 fix: use DEFAULTS, not dflt
@@ -390,6 +396,107 @@ local function restore_fades(it, f)
   r.SetMediaItemInfo_Value(it, "C_FADEOUTSHAPE",     f.outShape)
   -- exact shape / curve from the chunk (the API values above are the fallback)
   set_item_fade_lines(it, f.inLine, f.outLine)
+end
+
+------------------------------------------------------------
+-- Take envelope helpers
+------------------------------------------------------------
+-- Take envelope point times count from the item start. Moving the item start for a handle
+-- (D_POSITION + D_STARTOFFS) would leave the points early against the audio, so they are
+-- shifted with the offset (shared Hover library function).
+local HOVER = dofile(RES_PATH .. '/Scripts/hsuanice Scripts/Library/hsuanice_Hover.lua')
+
+-- Built-in take envelopes covered by Print Envelopes. FX parameter envelopes follow their FX
+-- (Print Take FX), so they are not listed here.
+local TAKE_ENV_KINDS = {
+  { tag = "VOLENV",   act = 40693 },  -- Take: Toggle take volume envelope
+  { tag = "PANENV",   act = 40694 },  -- Take: Toggle take pan envelope
+  { tag = "MUTEENV",  act = 40695 },  -- Take: Toggle take mute envelope
+  { tag = "PITCHENV", act = 41612 },  -- Take: Toggle take pitch envelope
+}
+local BUILTIN_TAKE_ENV = {}
+for _, k in ipairs(TAKE_ENV_KINDS) do BUILTIN_TAKE_ENV[k.tag] = true end
+
+local function env_chunk_tag(chunk) return chunk and chunk:match("^%s*<(%S+)") end
+
+-- Every envelope chunk on a take, so shifts and bypasses can be undone exactly
+local function snapshot_take_envelopes(tk)
+  local snap = {}
+  if not tk then return snap end
+  for i = 0, r.CountTakeEnvelopes(tk) - 1 do
+    local env = r.GetTakeEnvelope(tk, i)
+    local ok, chunk = r.GetEnvelopeStateChunk(env, "", false)
+    if ok then snap[#snap + 1] = { idx = i, chunk = chunk, tag = env_chunk_tag(chunk) } end
+  end
+  return snap
+end
+
+local function restore_take_envelopes(tk, snap)
+  if not (tk and snap) then return end
+  for _, s in ipairs(snap) do
+    local env = r.GetTakeEnvelope(tk, s.idx)
+    if env then r.SetEnvelopeStateChunk(env, s.chunk, false) end
+  end
+end
+
+-- Bypass the active built-in take envelopes for one render (restore_take_envelopes undoes it)
+local function bypass_builtin_take_envelopes(tk, snap)
+  local n = 0
+  for _, s in ipairs(snap or {}) do
+    if BUILTIN_TAKE_ENV[s.tag] then
+      local off, hits = s.chunk:gsub("\nACT 1", "\nACT 0", 1)
+      local env = r.GetTakeEnvelope(tk, s.idx)
+      if env and hits > 0 then r.SetEnvelopeStateChunk(env, off, false); n = n + 1 end
+    end
+  end
+  return n
+end
+
+local function find_take_env_by_tag(tk, tag)
+  for i = 0, r.CountTakeEnvelopes(tk) - 1 do
+    local env = r.GetTakeEnvelope(tk, i)
+    local ok, chunk = r.GetEnvelopeStateChunk(env, "", false)
+    if ok and env_chunk_tag(chunk) == tag then return env end
+  end
+end
+
+-- Copy the built-in take envelopes (as they were before the render) onto the new take.
+-- Point times scale with playrate, so they are converted from the old take's rate to the new one's.
+local function copy_builtin_take_envelopes(it, snap, src_rate, dst_tk, DBG)
+  if not (it and dst_tk and snap) then return 0 end
+  local dst_rate = r.GetMediaItemTakeInfo_Value(dst_tk, "D_PLAYRATE") or 1.0
+  if not src_rate or src_rate <= 0 then src_rate = 1.0 end
+  if dst_rate <= 0 then dst_rate = 1.0 end
+  local scale = dst_rate / src_rate
+  r.SelectAllMediaItems(0, false)
+  r.SetMediaItemSelected(it, true)
+  r.SetActiveTake(dst_tk)
+  local n = 0
+  for _, k in ipairs(TAKE_ENV_KINDS) do
+    for _, s in ipairs(snap) do
+      if s.tag == k.tag then
+        local env = find_take_env_by_tag(dst_tk, k.tag)
+        if not env then
+          r.Main_OnCommand(k.act, 0)  -- creates the envelope on the active take
+          env = find_take_env_by_tag(dst_tk, k.tag)
+        end
+        if env then
+          r.SetEnvelopeStateChunk(env, (s.chunk:gsub("\nEGUID [^\n]*", "", 1)), false)
+          if math.abs(scale - 1.0) > 1e-12 then
+            local np = r.CountEnvelopePoints(env)
+            for p = 0, np - 1 do
+              local ok, t = r.GetEnvelopePoint(env, p)
+              if ok then r.SetEnvelopePoint(env, p, t * scale, nil, nil, nil, nil, true) end
+            end
+            r.Envelope_SortPoints(env)
+          end
+          n = n + 1
+          dbg(DBG, 2, "[ENV] carried %s to the new take (time scale %.6f)", k.tag, scale)
+        end
+      end
+    end
+  end
+  return n
 end
 
 ------------------------------------------------------------
@@ -1639,6 +1746,7 @@ local function glue_unit(tr, u, cfg)
         -- Left side extended, adjust offset
         local new_off = d.offs - (deltaL * d.rate)
         r.SetMediaItemTakeInfo_Value(d.tk,"D_STARTOFFS", new_off)
+        HOVER.shift_take_envelopes(d.tk, new_off - d.offs)  -- keep take envelopes on the audio
         dbg(DBG,1,"[PRE-GLUE] member#%d: extended LEFT by %.3f (%.3f → %.3f)",
             idx, deltaL, m.L, newL)
         dbg(DBG,1,"[PRE-GLUE] Adjusted D_STARTOFFS: %.6f → %.6f (delta=%.6f, rate=%.3f)",
@@ -2494,6 +2602,14 @@ function M.render_selection(take_fx, track_fx, mode, tc_mode, merge_volumes, pri
     -- snapshot original StartInSource (seconds) before we stretch window
     local orig_startoffs_sec = tk_orig and (r.GetMediaItemTakeInfo_Value(tk_orig, "D_STARTOFFS") or 0.0) or nil
 
+    -- Take envelopes: snapshot (restored after the render), bypass when not printing
+    local env_snap = snapshot_take_envelopes(tk_orig)
+    local env_rate = tk_orig and (r.GetMediaItemTakeInfo_Value(tk_orig, "D_PLAYRATE") or 1.0) or 1.0
+    if tk_orig and not cfg.RENDER_PRINT_ENVELOPES then
+      local nb = bypass_builtin_take_envelopes(tk_orig, env_snap)
+      dbg(DBG,1,"[ENV] print OFF: bypassed %d take envelope(s) for the render", nb)
+    end
+
     -- When TAKE FX are excluded, temporarily offline only those that were online.
     local snap_off = nil
     if tk_orig and (not need_take) then
@@ -2535,6 +2651,7 @@ function M.render_selection(take_fx, track_fx, mode, tc_mode, merge_volumes, pri
       local deltaL  = (L0 - d.gotL)
       local new_off = d.offs - (deltaL * d.rate)
       r.SetMediaItemTakeInfo_Value(d.tk, "D_STARTOFFS", new_off)
+      HOVER.shift_take_envelopes(d.tk, new_off - d.offs)  -- keep take envelopes on the audio
     end
 
     -- If we are going to apply TRACK FX (01/11), or we are forcing multi without TRACK FX,
@@ -2649,6 +2766,12 @@ function M.render_selection(take_fx, track_fx, mode, tc_mode, merge_volumes, pri
     if tk_orig and orig_startoffs_sec ~= nil then
       r.SetMediaItemTakeInfo_Value(tk_orig, "D_STARTOFFS", orig_startoffs_sec)
     end
+    -- ...and its take envelopes (undoes the handle shift and any bypass)
+    restore_take_envelopes(tk_orig, env_snap)
+    -- Print Envelopes OFF: the new take plays the take envelopes instead of the audio holding them
+    if newtk and newtk ~= tk_orig and not cfg.RENDER_PRINT_ENVELOPES then
+      copy_builtin_take_envelopes(it, env_snap, env_rate, newtk, DBG)
+    end
 
     -- === TimeReference embed (via Library) =========================
     -- ExtState: RENDER_TC_EMBED = "previous" | "current" | "off"
@@ -2733,6 +2856,7 @@ function M.core(args)
     RENDER_TRACK_FX    = get_ext("RENDER_TRACK_FX",    ""),
     RENDER_APPLY_MODE  = get_ext("RENDER_APPLY_MODE",  ""),
     RENDER_TC_EMBED    = get_ext("RENDER_TC_EMBED",    ""),
+    RENDER_PRINT_ENVELOPES = get_ext("RENDER_PRINT_ENVELOPES", ""),
   }
   local function set_opt(k, v) if v ~= nil then set_ext(k, v) end end
 
@@ -2777,6 +2901,9 @@ function M.core(args)
   end
   if args.tc_mode  ~= nil then
     set_opt("RENDER_TC_EMBED", tostring(args.tc_mode))
+  end
+  if args.print_envelopes ~= nil then
+    set_opt("RENDER_PRINT_ENVELOPES", args.print_envelopes and "1" or "0")
   end
 
   -- policies

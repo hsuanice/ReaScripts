@@ -2,7 +2,7 @@
 
 hsuanice Hover Library (Shared helpers for Hover Mode editing tools)
 
-## 26.1212.1144pre1
+## 26.1212.1144
 
 - Fix: trimming or extending an item's left edge (Hover Editing - Trim or Extend Left Edge) no longer moves take envelopes against the audio; points now shift with the start offset
 - Add: shift_take_envelopes(take, delta_offs) for other scripts that move an item's start offset

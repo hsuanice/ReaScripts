@@ -1,6 +1,6 @@
 --[[
 @description Render or Glue with Handles - RGWH: render or glue items with handles (GUI + Glue / Render actions)
-@version 26.1016.1659
+@version 26.1212.1150pre1
 @author hsuanice
 @links
   https://forum.cockos.com/showthread.php?t=305456
@@ -9,7 +9,8 @@
   [main] hsuanice_Render or Glue with Handles - RGWH Glue.lua
   [main] hsuanice_Render or Glue with Handles - RGWH Render.lua
 @changelog
-  - Change: the default Debug Level is now Silent (was Verbose), so new projects print no console log.
+  - Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes)
+  - Fix: take envelopes are printed at the right place with handles (RGWH Core)
 @about
   ImGui-based GUI for configuring and running RGWH Core operations.
   Provides visual controls for all RGWH Wrapper Template parameters.
@@ -110,6 +111,7 @@ local gui = {
   merge_to_item = false,
   merge_to_take = true,
   print_volumes = false,
+  print_envelopes = true,   -- Render: bake take volume/pan/mute/pitch envelopes (Glue always prints)
 
   -- Handle settings
   handle_length = 5.0,
@@ -152,7 +154,7 @@ local P_NS = "hsuanice_RGWH_GUI_state_v1"
 local persist_keys = {
   'op','selection_scope','channel_mode','multi_channel_policy',
   'take_fx','track_fx','tc_mode',
-  'merge_to_item','merge_to_take','print_volumes',
+  'merge_to_item','merge_to_take','print_volumes','print_envelopes',
   'handle_length','tail_seconds',
   'epsilon_mode','epsilon_value',
   'cue_write_edge','cue_write_glue','cue_render_keep_glue',
@@ -243,6 +245,7 @@ local function sync_rgwh_extstate_from_gui()
   set_rgwh("GLUE_MERGE_VOLUMES", gui.merge_to_take and "1" or "0")
   set_rgwh("RENDER_PRINT_VOLUMES", gui.print_volumes and "1" or "0")
   set_rgwh("GLUE_PRINT_VOLUMES", gui.print_volumes and "1" or "0")
+  set_rgwh("RENDER_PRINT_ENVELOPES", gui.print_envelopes and "1" or "0")
 
   -- Handle (always seconds)
   set_rgwh("HANDLE_MODE", "seconds")
@@ -290,7 +293,7 @@ local function format_setting_value(key, val)
 
   local bool_keys = {
     take_fx = true, track_fx = true,
-    merge_to_item = true, merge_to_take = true, print_volumes = true,
+    merge_to_item = true, merge_to_take = true, print_volumes = true, print_envelopes = true,
     cue_write_edge = true, cue_write_glue = true, cue_render_keep_glue = true, glue_single_items = true,
     glue_muted_separate = true, glue_split_at_crossfades = true,
     debug_no_clear = true, enable_docking = true,
@@ -347,6 +350,7 @@ local function log_setting_changes(before_state, after_state)
     merge_to_item = "Merge to Item",
     merge_to_take = "Merge to Take",
     print_volumes = "Print Volumes",
+    print_envelopes = "Print Envelopes",
     handle_mode = "Handle Mode",
     handle_length = "Handle Length",
     cue_write_edge = "Write Edge Cues",
@@ -534,6 +538,7 @@ local function print_all_settings(prefix)
   r.ShowConsoleMsg(string.format("  TC Mode: %s\n", tc_names[gui.tc_mode + 1] or "Unknown"))
   r.ShowConsoleMsg(string.format("  Merge Volumes: %s\n", bool_str(gui.merge_volumes)))
   r.ShowConsoleMsg(string.format("  Print Volumes: %s\n", bool_str(gui.print_volumes)))
+  r.ShowConsoleMsg(string.format("  Print Envelopes: %s\n", bool_str(gui.print_envelopes)))
   r.ShowConsoleMsg(string.format("  Handle: %.2fs\n", gui.handle_length))
   r.ShowConsoleMsg(string.format("  Tail: %.2fs\n", gui.tail_seconds or 0.0))
   -- v0.1.4: Epsilon debug output removed (now internal constant: 0.1 frames)
@@ -771,6 +776,7 @@ local function build_args_from_gui(operation)
     merge_volumes = gui.merge_to_take,  -- Core still uses merge_volumes for merge to take
     merge_to_item = gui.merge_to_item,
     print_volumes = gui.print_volumes,
+    print_envelopes = gui.print_envelopes,
 
     cues = {
       write_edge = gui.cue_write_edge,
@@ -1975,6 +1981,11 @@ local function draw_gui()
   end
   ImGui.SameLine(ctx)
   draw_help_marker("Print volumes into rendered audio (all volumes → 0dB)\n• Requires Merge to Take (REAPER only prints take volume)\n• Checking this auto-enables Merge to Take\n• Unchecking Merge to Take auto-disables Print\n• Mutually exclusive with Merge to Item\n\nNote: GLUE mode always forces print ON")
+
+  rv, new_val = ImGui.Checkbox(ctx, "Print Envelopes##print_env", gui.print_envelopes)
+  if rv then gui.print_envelopes = new_val end
+  ImGui.SameLine(ctx)
+  draw_help_marker("Print take envelopes (Volume, Pan, Mute, Pitch) into rendered audio\n• ON: the envelopes are baked into the new take's audio\n• OFF: render without them; the new take keeps them as envelopes\n• FX parameter envelopes follow Print Take FX\n\nNote: GLUE mode always prints envelopes (merged items cannot keep separate envelopes)")
 
   ImGui.EndGroup(ctx)
 
