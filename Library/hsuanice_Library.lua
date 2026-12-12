@@ -1,6 +1,6 @@
 --[[
 @description hsuanice Library - shared code used by hsuanice scripts (required)
-@version 26.1119.1841pre1
+@version 26.1212.1144pre1
 @author hsuanice
 @metapackage
 @provides
@@ -26,7 +26,7 @@
   [nomain] hsuanice_Waveform Sync Core.lua
   [nomain] json.lua
 @changelog
-  - OTIO Bridge: AAF-adapter-aware Python detection and the Python tools installer used by Conform List Browser
+  - Hover: take envelopes stay on the audio when Trim or Extend Left Edge moves an item's left edge
 @about
   # hsuanice Library
 

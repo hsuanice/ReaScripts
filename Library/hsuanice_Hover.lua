@@ -1,10 +1,11 @@
 --[[
 @description hsuanice Hover Library (Shared helpers for Hover Mode editing tools)
-@version 26.1031.1157
+@version 26.1212.1144pre1
 @author hsuanice
 @noindex
 @changelog
-  - Change: fade_line / restore_fade_shape are shared with other edit scripts (tested)
+  - Fix: trimming or extending an item's left edge (Hover Editing - Trim or Extend Left Edge) no longer moves take envelopes against the audio; points now shift with the start offset
+  - Add: shift_take_envelopes(take, delta_offs) for other scripts that move an item's start offset
 @about
   Common utilities for Hover Mode scripts (Split / Trim / Extend).
   Centralizes hover/edit cursor decision, snap behavior, pixel epsilon,
@@ -40,6 +41,7 @@
       • clamp_right_extend_no_overlap(item, new_en, eps) → clamped end
       • apply_left_edge_no_flicker(item, target_pos)     (preserve fade-in END, audio offset, no flicker)
       • apply_right_edge_no_flicker(item, target_pos)    (preserve fade-out START, no flicker)
+      • shift_take_envelopes(take, delta_offs)      (keep take envelope points on the audio when the start offset moves)
       • collect_edit_mode_picks(side, pos)          → picks for non-hover (Edit Cursor + selected tracks)
 
     MID ROI
@@ -356,8 +358,28 @@ end
 -- Start-offset sync across takes (HIGH ROI)
 ----------------------------------------
 
+-- Take envelope point times count from the item start (in take time, so they scale with
+-- playrate). Moving the item start through the API (D_POSITION + D_STARTOFFS) leaves the points
+-- where they were relative to the new start, so they drift against the audio. Shift every point
+-- of every envelope on the take by -delta_offs (take seconds) to keep them on the same audio.
+-- Points that end up before the item start are kept, so a later extend brings them back.
+function M.shift_take_envelopes(take, delta_offs)
+  if not take or delta_offs == 0 then return end
+  for e = 0, reaper.CountTakeEnvelopes(take) - 1 do
+    local env = reaper.GetTakeEnvelope(take, e)
+    local np = reaper.CountEnvelopePoints(env)
+    for p = 0, np - 1 do
+      local ok, t = reaper.GetEnvelopePoint(env, p)
+      if ok then reaper.SetEnvelopePoint(env, p, t - delta_offs, nil, nil, nil, nil, true) end
+    end
+    if np > 0 then reaper.Envelope_SortPoints(env) end
+    LOGF("[HoverLib]   envelope#%d: %d point(s) shifted by %.9f", e + 1, np, -delta_offs)
+  end
+end
+
 -- Shift D_STARTOFFS for all non-MIDI takes in an item by delta timeline seconds.
--- Each take uses its own playrate for correct conversion.
+-- Each take uses its own playrate for correct conversion. Take envelopes move by the same
+-- amount, so they stay on the same audio.
 local function _shift_all_takes_start_offset(item, delta_pos)
   if not item or delta_pos == 0 then return end
   local nt = reaper.CountTakes(item)
@@ -377,6 +399,7 @@ local function _shift_all_takes_start_offset(item, delta_pos)
       if src_len and src_len > 0 and new_offs > src_len then new_offs = src_len end
       LOGF("[HoverLib]   take#%d rate=%.6f offs_old=%.9f -> offs_new=%.9f src_len=%.9f", i+1, rate, offs, new_offs, src_len or -1)
       reaper.SetMediaItemTakeInfo_Value(tk, "D_STARTOFFS", new_offs)
+      M.shift_take_envelopes(tk, new_offs - offs)
     end
   end
 end

@@ -1,5 +1,9 @@
 # hsuanice_Library.lua — Changelog
 
+## 26.1212.1144pre1
+
+- Hover: take envelopes stay on the audio when Trim or Extend Left Edge moves an item's left edge
+
 ## 26.1119.1841pre1
 
 - OTIO Bridge: AAF-adapter-aware Python detection and the Python tools installer used by Conform List Browser
