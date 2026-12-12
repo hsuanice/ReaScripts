@@ -1,6 +1,6 @@
 --[[
 @description hsuanice Library - shared code used by hsuanice scripts (required)
-@version 26.1212.1150pre1
+@version 26.1212.1150
 @author hsuanice
 @metapackage
 @provides
@@ -26,7 +26,7 @@
   [nomain] hsuanice_Waveform Sync Core.lua
   [nomain] json.lua
 @changelog
-  - RGWH Core: Print Envelopes option; take envelopes no longer print early by the handle length
+  - RGWH Core: Print Envelopes option; take envelopes no longer print early by the handle length (tested)
   - Hover: take envelopes stay on the audio when Trim or Extend Left Edge moves an item's left edge (tested)
 @about
   # hsuanice Library

@@ -1,8 +1,8 @@
 # hsuanice_Library.lua — Changelog
 
-## 26.1212.1150pre1
+## 26.1212.1150
 
-- RGWH Core: Print Envelopes option; take envelopes no longer print early by the handle length
+- RGWH Core: Print Envelopes option; take envelopes no longer print early by the handle length (tested)
 - Hover: take envelopes stay on the audio when Trim or Extend Left Edge moves an item's left edge (tested)
 
 ## 26.1212.1144pre1

@@ -1,11 +1,11 @@
 --[[
 @description RGWH Core - Core Library of Render or Glue with Handles
-@version 26.1212.1150pre1
+@version 26.1212.1150
 @author hsuanice
 @noindex
 @changelog
-  - Add: Print Envelopes (RENDER_PRINT_ENVELOPES, core arg print_envelopes). OFF renders without the take Volume/Pan/Mute/Pitch envelopes and carries them to the new take; Glue always prints them
-  - Fix: take envelopes no longer print early by the handle length (Render and Glue moved the item start without moving the envelope points)
+  - Add: Print Envelopes (RENDER_PRINT_ENVELOPES, core arg print_envelopes). OFF renders without the take Volume/Pan/Mute/Pitch envelopes and carries them to the new take; Glue always prints them (tested)
+  - Fix: take envelopes no longer print early by the handle length (Render and Glue moved the item start without moving the envelope points) (tested)
 @about
   Core library for handle-aware Render/Glue workflows with clear, single-entry API.
   Features:

@@ -1,6 +1,6 @@
 --[[
 @description Render or Glue with Handles - RGWH: render or glue items with handles (GUI + Glue / Render actions)
-@version 26.1212.1150pre1
+@version 26.1212.1150
 @author hsuanice
 @links
   https://forum.cockos.com/showthread.php?t=305456
@@ -9,8 +9,8 @@
   [main] hsuanice_Render or Glue with Handles - RGWH Glue.lua
   [main] hsuanice_Render or Glue with Handles - RGWH Render.lua
 @changelog
-  - Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes)
-  - Fix: take envelopes are printed at the right place with handles (RGWH Core)
+  - Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes) (tested)
+  - Fix: take envelopes are printed at the right place with handles (RGWH Core) (tested)
 @about
   ImGui-based GUI for configuring and running RGWH Core operations.
   Provides visual controls for all RGWH Wrapper Template parameters.

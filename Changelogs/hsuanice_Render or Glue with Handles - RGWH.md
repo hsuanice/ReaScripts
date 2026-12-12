@@ -4,10 +4,10 @@
 
 RGWH ReaImGui - ImGui Interface for RGWH Core（Render or Glue with Handles）
 
-## 26.1212.1150pre1
+## 26.1212.1150
 
-- Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes)
-- Fix: take envelopes are printed at the right place with handles (RGWH Core)
+- Add: Print Envelopes checkbox under Volume Rendering (Render only; Glue always prints envelopes) (tested)
+- Fix: take envelopes are printed at the right place with handles (RGWH Core) (tested)
 
 ## 26.1016.1659
 
