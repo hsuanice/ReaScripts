@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="hsuanice Scripts" commit="efd6ac3d40f1ed4f35fae738e3bdd33685d479fd">
+<index version="1" name="hsuanice Scripts" commit="16e2a2a113af26eb85f170cc2e998b2ed6f781fa">
   <category name="Conform">
     <reapack name="hsuanice_Conform List Browser - CLB.lua" type="script" desc="Conform List Browser - CLB: conform EDL / AAF / XML / OTIO / subtitle lists (GUI + Jump / Link / Load / Reveal)">
       <metadata>
@@ -1108,6 +1108,27 @@
       <version name="26.1101.1425" author="hsuanice" time="2026-11-01T07:41:52Z">
         <changelog><![CDATA[- New: Scene cuts check (review only) with Mark as OK (tested)]]></changelog>
         <source main="main" file="hsuanice_Session Fix - Interchange Prep.lua">https://github.com/hsuanice/ReaScripts/raw/aaf1d5e915db7ed903a110478607887c1ec109e4/Items%20Editing/hsuanice_Session%20Fix%20-%20Interchange%20Prep.lua</source>
+      </version>
+    </reapack>
+    <reapack name="hsuanice_Spot Selected Items to Source Timecode.lua" type="script" desc="Spot Selected Items to Source Timecode (Audio BWF and Video MOV)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 Moves every selected item so it sits at the timecode of its source file, like REAPER's "Item: Move to source preferred position (used by BWF)", but for video files too.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Where the timecode comes from: \u8226 ? Audio (WAV/BWF): BWF TimeReference (samples), read by REAPER. \u8226 ? Video (MOV ProRes, also MP4/MXF): the timecode track (QuickTime "tmcd") or timecode tag, read with ffprobe. Its frame rate comes from the timecode track itself; drop-frame (;) timecodes are handled.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The item keeps its trim: position = source timecode + take start offset, minus the project time offset, so the ruler shows the source timecode.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Warn, don't guess: items with no readable timecode, locked items and reversed sources are not moved and are listed at the end. A video whose timecode frame rate differs from the project frame rate is moved but listed as a warning.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Requirements: ffprobe (part of FFmpeg) for video files, e.g. Homebrew "brew install ffmpeg". macOS / Linux.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Built with AI (Claude Code); designed and tested by hsuanice.\par}
+}
+]]></description>
+      </metadata>
+      <version name="26.1222.1522" author="hsuanice" time="2026-12-22T07:22:16Z">
+        <changelog><![CDATA[- First public release: spot selected audio (BWF TimeReference) and video (MOV ProRes timecode track, via ffprobe) items to their source timecode; 24 / 23.976 / 25 / 29.97 DF tested
+- Full history: Changelogs/ in the repository (https://github.com/hsuanice/ReaScripts/tree/master/Changelogs)]]></changelog>
+        <source main="main">https://github.com/hsuanice/ReaScripts/raw/16e2a2a113af26eb85f170cc2e998b2ed6f781fa/Items%20Editing/hsuanice_Spot%20Selected%20Items%20to%20Source%20Timecode.lua</source>
       </version>
     </reapack>
     <reapack name="hsuanice_Toggle Mute Item Under Mouse.lua" type="script" desc="Toggle Mute Item Under Mouse">
@@ -3111,6 +3132,7 @@ Packages
 below
 }}}
 .\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b FFmpeg} ({\f1 ffprobe} command-line tool) \u8212- needed by {\i Spot Selected Items to Source Timecode} to read video timecode (macOS: {\f1 brew install ffmpeg}).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b BWF MetaEdit} ({\f1 bwfmetaedit} command-line tool) \u8212- optional; needed for timecode (BWF TimeReference) embedding, and lets {\i Conform List Browser} read reel / timecode from the AAF's BWF media.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Conform List Browser: Python tools\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 AAF / XML / OTIO import needs Python 3.13 with OpenTimelineIO and its AAF / XML adapters.\par}
@@ -3146,7 +3168,7 @@ LibAAF
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Rendering\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | Package | What it does | |---|---| | Render or Glue with Handles - RGWH | Render or glue items with handles (GUI + Glue / Render actions) | | AudioSweet - AudioSuite Workflow | AudioSuite-style offline FX processing, Pro Tools style (GUI + Run / Toggle Preview / Toggle Solo, FX Alias tools) |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Items Editing\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 | Package | What it does | |---|---| | Dual Recorder Sync | Sync a second recorder's items to the first recorder by waveform (its mix-in channel as reference), sample-accurate, start / end checked for drift; optional length match to the reference (DRS Waveform Sync, DRS Set Reference Track) | | Fade Tool | Frame-grid fades and crossfades by razor, time selection, mouse or edit cursor; Hover Mode aware (Smart Fade, Crossfade in Razor, Scene Cut to Razor, Settings) | | Hover Editing | Pro Tools-style Split / Trim at the mouse or edit cursor (Toggle Hover Mode, Split, Trim or Extend Left / Right Edge) | | Reorder - Sort Items Vertically | Vertical reorder and sort of selected items by metadata (GUI + Copy to Sort / Sort in Place / Upfill) | | Session Fix | Session Fix - Interchange Prep: one window that checks and fixes a session before converting it with Interchanger (Pro Tools / Nuendo / Cubase) \u8212- checklist, Fix All, before / after check, review tracks (ReaImGui; replaces the five earlier Session Fix scripts) | | Copy / Cut Items and Envelope Points Respect Razor | Copy or cut items and envelope points, respecting razor edits | | Reposition Items | Space selected items by an interval (GUI) | | Grab Item | Hold the shortcut to drag the item under the mouse, release to drop it (time and track with Snap / Cmd inverts Snap, or vertical only); trims items behind it, Esc cancels | | Move Selected Items to Track Under Mouse | Move items vertically, keeping their timeline position | | Toggle Mute Item Under Mouse | Mute / unmute the item under the mouse | | Explode Takes Across Tracks | Put each take of the selected items on its own track | | Explode Multichannel Poly Audio to Mono Items | Split poly files into one-channel items, keeping metadata | | Convert Empty Items to Audio Items | Keeps take names and notes | | Copy Unmuted Child Items to Parent Folder Track | Copy unmuted child items to the folder track (checks overlaps first) |\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 | Package | What it does | |---|---| | Dual Recorder Sync | Sync a second recorder's items to the first recorder by waveform (its mix-in channel as reference), sample-accurate, start / end checked for drift; optional length match to the reference (DRS Waveform Sync, DRS Set Reference Track) | | Fade Tool | Frame-grid fades and crossfades by razor, time selection, mouse or edit cursor; Hover Mode aware (Smart Fade, Crossfade in Razor, Scene Cut to Razor, Settings) | | Hover Editing | Pro Tools-style Split / Trim at the mouse or edit cursor (Toggle Hover Mode, Split, Trim or Extend Left / Right Edge) | | Reorder - Sort Items Vertically | Vertical reorder and sort of selected items by metadata (GUI + Copy to Sort / Sort in Place / Upfill) | | Session Fix | Session Fix - Interchange Prep: one window that checks and fixes a session before converting it with Interchanger (Pro Tools / Nuendo / Cubase) \u8212- checklist, Fix All, before / after check, review tracks (ReaImGui; replaces the five earlier Session Fix scripts) | | Copy / Cut Items and Envelope Points Respect Razor | Copy or cut items and envelope points, respecting razor edits | | Reposition Items | Space selected items by an interval (GUI) | | Grab Item | Hold the shortcut to drag the item under the mouse, release to drop it (time and track with Snap / Cmd inverts Snap, or vertical only); trims items behind it, Esc cancels | | Move Selected Items to Track Under Mouse | Move items vertically, keeping their timeline position | | Spot Selected Items to Source Timecode | Spot audio (BWF) and video (MOV ProRes timecode track) items to their source timecode, keeping trims; items without timecode are listed, not moved (needs ffprobe for video) | | Toggle Mute Item Under Mouse | Mute / unmute the item under the mouse | | Explode Takes Across Tracks | Put each take of the selected items on its own track | | Explode Multichannel Poly Audio to Mono Items | Split poly files into one-channel items, keeping metadata | | Convert Empty Items to Audio Items | Keeps take names and notes | | Copy Unmuted Child Items to Parent Folder Track | Copy unmuted child items to the folder track (checks overlaps first) |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Items Properties\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 | Package | What it does | |---|---| | Auto Color - Items by Take Name | Color items by take-name keywords with a palette (GUI + Toggle Background Coloring, By Palette, Smart Random, Follow Track Color, All Shiny Color) | | Match Room Tone of Joined Items | Level-match the room tone of touching / crossfaded items by take volume before gluing; items with a different room tone spectrum (e.g. a generator) go to a mismatch track |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Selection\par}
