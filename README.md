@@ -21,6 +21,7 @@ REAPER scripts for audio post-production, by hsuanice.
 - **SWS Extension** — optional; a few features use it (e.g. *Retain Glue Cues*, Session Fix's Off grid).
 - **js_ReaScriptAPI** — needed by *Toggle Set Time Selection to Items on Right Drag*, recommended for *Toggle Track and Razor Item Link like Pro Tools*; install with ReaPack (*ReaTeam Extensions*).
 - **Python tools for *Conform List Browser*** — only for AAF / XML / OTIO import (EDL needs nothing extra); see [below](#conform-list-browser-python-tools).
+- **FFmpeg** (`ffprobe` command-line tool) — needed by *Spot Selected Items to Source Timecode* to read video timecode (macOS: `brew install ffmpeg`).
 - **BWF MetaEdit** (`bwfmetaedit` command-line tool) — optional; needed for timecode (BWF TimeReference) embedding, and lets *Conform List Browser* read reel / timecode from the AAF's BWF media.
 
 ### Conform List Browser: Python tools
@@ -100,6 +101,7 @@ and background on/off scripts start with `Toggle`.
 | Reposition Items | Space selected items by an interval (GUI) |
 | Grab Item | Hold the shortcut to drag the item under the mouse, release to drop it (time and track with Snap / Cmd inverts Snap, or vertical only); trims items behind it, Esc cancels |
 | Move Selected Items to Track Under Mouse | Move items vertically, keeping their timeline position |
+| Spot Selected Items to Source Timecode | Spot audio (BWF) and video (MOV ProRes timecode track) items to their source timecode, keeping trims; items without timecode are listed, not moved (needs ffprobe for video) |
 | Toggle Mute Item Under Mouse | Mute / unmute the item under the mouse |
 | Explode Takes Across Tracks | Put each take of the selected items on its own track |
 | Explode Multichannel Poly Audio to Mono Items | Split poly files into one-channel items, keeping metadata |
